@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cambridge Science</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --navy: #101d38;
+  --blue: #244b91;
+  --light: #f3f6fc;
+  --white: #ffffff;
+  --muted: #64748b;
+  --green: #16865b;
+  --border: #e2e8f0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--light);
+  color: var(--navy);
+}
+header {
+  background: var(--navy);
+  color: white;
+  padding: 20px 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.logo { font-size: 25px; font-weight: bold; }
+header button { margin: 0; }
+button {
+  border: 0;
+  border-radius: 9px;
+  padding: 12px 18px;
+  background: var(--blue);
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+  margin: 5px;
+}
+button:hover { opacity: .88; }
+button.secondary { background: white; color: var(--navy); }
+button.danger { background: #a83232; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.hero {
+  background: linear-gradient(130deg, #101d38, #244b91);
+  color: white;
+  padding: 85px 8%;
+  text-align: center;
+}
+.hero h1 { font-size: clamp(36px, 6vw, 60px); margin: 0 0 18px; }
+.hero p { font-size: 19px; line-height: 1.6; max-width: 650px; margin: auto; }
+section { padding: 45px 7%; }
+h2 { font-size: 29px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+.card {
+  background: white;
+  padding: 24px;
+  border-radius: 14px;
+  box-shadow: 0 3px 15px #10204012;
+}
+.card h3 { margin-top: 0; }
+.muted { color: var(--muted); line-height: 1.5; }
+.auth {
+  max-width: 440px;
+  margin: 45px auto;
+  padding: 30px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px #10204015;
+}
+input, select {
+  width: 100%;
+  padding: 13px;
+  margin: 7px 0 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 15px;
+  background: white;
+}
+label { font-weight: bold; font-size: 14px; }
+.hidden { display: none !important; }
+.dashboard { max-width: 1200px; margin: auto; }
+.progress {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.progress div {
+  height: 100%;
+  width: 0;
+  background: var(--green);
+  transition: width .3s;
+}
+.resource-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding: 15px 0;
+}
+.resource-row:first-child { border-top: 0; }
+.resource-info { min-width: 220px; flex: 1; }
+.resource-info p { margin: 6px 0 0; }
+.resource-actions { display: flex; align-items: center; flex-wrap: wrap; }
+.resource-tag {
+  display: inline-block;
+  background: #eaf2ff;
+  color: var(--blue);
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: bold;
+  margin: 3px 5px 3px 0;
+}
+.resource-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 15px 0 22px;
+}
+.resource-filters label { display: block; }
+.resource-filters select { margin-bottom: 0; }
+footer {
+  text-align: center;
+  background: var(--navy);
+  color: white;
+  padding: 25px;
+}
+.notice {
+  padding: 13px;
+  background: #eaf2ff;
+  border-radius: 8px;
+  margin: 12px 0;
+  line-height: 1.5;
+}
+#message { margin: 12px 0; line-height: 1.5; }
+.success { color: var(--green); }
+.error { color: #b42318; }
+.empty-state { padding: 22px; text-align: center; color: var(--muted); }
+@media (max-width: 600px) {
+  header { padding: 17px 5%; }
+  section { padding: 32px 5%; }
+  .hero { padding: 65px 6%; }
+  .resource-actions { width: 100%; }
+  .resource-actions button { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Cambridge Science.</div>
+  <div id="headerButtons">
+    <button class="secondary" onclick="showAuth('signin')">Sign in</button>
+    <button onclick="showAuth('signup')">Sign up</button>
+  </div>
+  <button id="logoutButton" class="danger hidden" onclick="logout()">Sign out</button>
+</header>
+
+<main id="home">
+  <div class="hero">
+    <h1>Learn Science. Master Cambridge.</h1>
+    <p>Your place to practise, revise and improve your Cambridge Science knowledge.</p>
+    <br>
+    <button onclick="showAuth('signup')">Get started</button>
+    <button class="secondary" onclick="showAuth('signin')">I already have an account</button>
+  </div>
+
+  <section>
+    <h2>What can you do here?</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Past Papers & Progression Tests</h3>
+        <p class="muted">Browse Cambridge question papers by stage, year and exam type.</p>
+      </div>
+      <div class="card">
+        <h3>Video Lessons</h3>
+        <p class="muted">Find useful YouTube lessons for Cambridge Science topics.</p>
+      </div>
+      <div class="card">
+        <h3>Track Your Progress</h3>
+        <p class="muted">Keep track of the papers and lessons you have completed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Available year groups</h2>
+    <div class="grid">
+      <div class="card"><h3>Year 6</h3><p class="muted">Cambridge Science</p></div>
+      <div class="card"><h3>Year 7</h3><p class="muted">Cambridge Science</p></div>
+      <div class="card"><h3>Year 8</h3><p class="muted">Cambridge Science</p></div>
+      <div class="card"><h3>Year 9</h3><p class="muted">Cambridge Science</p></div>
+    </div>
+  </section>
+</main>
+
+<!-- AUTHENTICATION -->
+<div id="authSection" class="hidden">
+  <div class="auth">
+    <h2 id="authTitle">Create your account</h2>
+    <p class="muted" id="authDescription">Join Cambridge Science today.</p>
+
+    <form id="authForm">
+      <div id="signupFields">
+        <label for="fullName">Full name</label>
+        <input id="fullName" type="text" autocomplete="name" placeholder="Your name">
+
+        <label for="school">School name</label>
+        <input id="school" type="text" placeholder="Your school">
+
+        <label for="yearGroup">Year group</label>
+        <select id="yearGroup">
+          <option value="6">Year 6</option>
+          <option value="7">Year 7</option>
+          <option value="8" selected>Year 8</option>
+          <option value="9">Year 9</option>
+        </select>
+      </div>
+
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters">
+
+      <button id="submitButton" type="submit">Create account</button>
+      <button type="button" class="secondary" onclick="showHome()">Cancel</button>
+    </form>
+
+    <p id="message" aria-live="polite"></p>
+    <p id="switchAuth" class="muted"></p>
+  </div>
+</div>
+
+<!-- STUDENT DASHBOARD -->
+<div id="dashboard" class="hidden">
+  <section class="dashboard">
+    <h1 id="welcome">Welcome!</h1>
+    <p class="muted" id="studentDetails"></p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Exam Papers Completed</h3>
+        <h2 id="papersCount">0 / 0</h2>
+      </div>
+      <div class="card">
+        <h3>Lessons Completed</h3>
+        <h2 id="lessonsCount">0 / 0</h2>
+      </div>
+      <div class="card">
+        <h3>Overall Progress</h3>
+        <h2 id="overallPercent">0%</h2>
+        <div class="progress"><div id="overallBar"></div></div>
+      </div>
+    </div>
+
+    <br>
+    <div class="card" id="resource-library">
+      <h2>Science Resource Library</h2>
+      <p class="muted">Choose a stage and resource type. Select Open PDF to view a paper.</p>
+      <div class="resource-filters">
+        <div>
+          <label for="stageFilter">Stage</label>
+          <select id="stageFilter">
+            <option value="all">All stages</option>
+            <option value="6">Stage 6</option>
+            <option value="7">Stage 7</option>
+            <option value="8">Stage 8</option>
+            <option value="9">Stage 9</option>
+          </select>
+        </div>
+        <div>
+          <label for="categoryFilter">Resource type</label>
+          <select id="categoryFilter">
+            <option value="all">All resource types</option>
+            <option value="past_paper">Past papers</option>
+            <option value="progression_test">Progression tests</option>
+          </select>
+        </div>
+      </div>
+      <p id="resourceStatus" class="muted" aria-live="polite">Loading resources...</p>
+      <div id="resourceList"></div>
+    </div>
+
+    <br>
+    <div class="card">
+      <h2>YouTube Lessons</h2>
+      <p class="muted">Watch a lesson and mark it as completed. Video links can be added later.</p>
+      <div id="lessonsList"></div>
+    </div>
+
+    <div class="notice">
+      Your exam PDFs are stored in a private Supabase Storage bucket. You must be signed in to open them.
+    </div>
+  </section>
+</div>
+
+<footer>Cambridge Science. Learn. Practise. Succeed.</footer>
+
+<script>
+// ============================================
+// 1. SUPABASE CONNECTION — NEW PROJECT
+// ============================================
+
+const SUPABASE_URL = "https://znpeigpruoljmvhqaoza.supabase.co";
+const SUPABASE_KEY = "sb_publishable_fAuTf6Q_kBoZSFyFRbL1gg_0mazziwq";
+const RESOURCE_BUCKET = "science recourses";
+
+if (!window.supabase || typeof window.supabase.createClient !== "function") {
+  throw new Error("The Supabase library did not load. Check your internet connection and refresh.");
+}
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ============================================
+// 2. STARTER VIDEO LESSONS
+// ============================================
+
+const lessons = [
+  { id: "lesson_1", title: "Introduction to Biology", url: "" },
+  { id: "lesson_2", title: "Introduction to Chemistry", url: "" },
+  { id: "lesson_3", title: "Introduction to Physics", url: "" }
+];
+
+// ============================================
+// 3. PAGE NAVIGATION AND STATE
+// ============================================
+
+let authMode = "signup";
+let currentUser = null;
+let progressRecords = [];
+let examResources = [];
+
+function hideAll() {
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("authSection").classList.add("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+}
+
+function showHome() {
+  hideAll();
+  document.getElementById("home").classList.remove("hidden");
+  document.getElementById("headerButtons").classList.remove("hidden");
+  document.getElementById("logoutButton").classList.add("hidden");
+}
+
+function showAuth(mode) {
+  authMode = mode;
+  hideAll();
+  document.getElementById("authSection").classList.remove("hidden");
+  document.getElementById("headerButtons").classList.add("hidden");
+  document.getElementById("logoutButton").classList.add("hidden");
+
+  const signup = mode === "signup";
+  document.getElementById("authTitle").textContent = signup ? "Create your account" : "Welcome back";
+  document.getElementById("authDescription").textContent = signup
+    ? "Join Cambridge Science today."
+    : "Sign in to your student account.";
+  document.getElementById("signupFields").classList.toggle("hidden", !signup);
+  document.getElementById("submitButton").textContent = signup ? "Create account" : "Sign in";
+  document.getElementById("message").textContent = "";
+  document.getElementById("message").className = "";
+
+  document.getElementById("switchAuth").innerHTML = signup
+    ? 'Already have an account? <a href="#" onclick="showAuth(\'signin\');return false;">Sign in</a>'
+    : 'New here? <a href="#" onclick="showAuth(\'signup\');return false;">Create an account</a>';
+}
+
+// ============================================
+// 4. SIGN UP AND SIGN IN
+// ============================================
+
+document.getElementById("authForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const button = document.getElementById("submitButton");
+  const message = document.getElementById("message");
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  button.disabled = true;
+  message.textContent = "Please wait...";
+  message.className = "";
+
+  try {
+    if (authMode === "signup") {
+      const fullName = document.getElementById("fullName").value.trim();
+      const school = document.getElementById("school").value.trim();
+      const yearGroup = document.getElementById("yearGroup").value;
+
+      if (!fullName || !school) throw new Error("Please enter your name and school.");
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName, school, year_group: yearGroup } }
+      });
+      if (error) throw error;
+
+      if (data.session) {
+        message.textContent = "Account created successfully!";
+        message.className = "success";
+        await loadDashboard(data.session.user);
+      } else {
+        message.textContent = "Account created! Please check your email and confirm your address before signing in.";
+        message.className = "success";
+      }
+    } else {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      message.textContent = "Signed in successfully!";
+      message.className = "success";
+      await loadDashboard(data.user);
+    }
+  } catch (error) {
+    message.textContent = error.message || "Something went wrong. Please try again.";
+    message.className = "error";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// ============================================
+// 5. LOAD STUDENT DASHBOARD AND PROFILE
+// ============================================
+
+async function loadDashboard(user) {
+  if (!user) {
+    showHome();
+    return;
+  }
+
+  currentUser = user;
+  hideAll();
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("headerButtons").classList.add("hidden");
+  document.getElementById("logoutButton").classList.remove("hidden");
+  document.getElementById("welcome").textContent = "Welcome!";
+  document.getElementById("studentDetails").textContent = "Loading your profile...";
+
+  const { data: profile, error: profileError } = await supabaseClient
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    document.getElementById("studentDetails").textContent = "Could not load your profile: " + profileError.message;
+    return;
+  }
+
+  if (!profile) {
+    document.getElementById("studentDetails").textContent =
+      "Your profile was not found. Check that the profile-creation trigger is enabled in Supabase.";
+  } else {
+    document.getElementById("welcome").textContent = "Welcome, " + (profile.full_name || "student") + "!";
+    document.getElementById("studentDetails").textContent =
+      "School: " + (profile.school || "Not provided") +
+      " | Year " + (profile.year_group || "Not selected");
+  }
+
+  await Promise.all([loadProgress(), loadExamResources()]);
+}
+
+// ============================================
+// 6. LOAD COMPLETION RECORDS
+// ============================================
+
+async function loadProgress() {
+  if (!currentUser) return;
+
+  const { data, error } = await supabaseClient
+    .from("activity_progress")
+    .select("*")
+    .eq("user_id", currentUser.id);
+
+  if (error) {
+    console.error("Progress loading error:", error);
+    alert("Could not load progress: " + error.message);
+    return;
+  }
+
+  progressRecords = data || [];
+  renderLessons();
+  renderProgressSummary();
+  renderExamResources();
+}
+
+function isCompleted(type, id) {
+  return progressRecords.some(record =>
+    record.resource_type === type &&
+    record.resource_id === String(id) &&
+    record.completed === true
+  );
+}
+
+// ============================================
+// 7. LOAD EXAM RESOURCES FROM THE DATABASE
+// ============================================
+
+async function loadExamResources() {
+  const status = document.getElementById("resourceStatus");
+  if (!currentUser) return;
+
+  status.textContent = "Loading exam resources...";
+
+  const { data, error } = await supabaseClient
+    .from("resources")
+    .select("id, stage, category, exam_year, session, paper_number, document_type, title, storage_path")
+    .order("stage", { ascending: true })
+    .order("exam_year", { ascending: true })
+    .order("paper_number", { ascending: true });
+
+  if (error) {
+    console.error("Resource loading error:", error);
+    status.textContent = "Could not load resources: " + error.message;
+    return;
+  }
+
+  examResources = data || [];
+  renderExamResources();
+  renderProgressSummary();
+
+  if (examResources.length === 0) {
+    status.textContent = "No resources have been added yet.";
+  } else {
+    status.textContent = examResources.length + " exam resources available.";
+  }
+}
+
+function formatCategory(category) {
+  if (category === "past_paper") return "Past Paper";
+  if (category === "progression_test") return "Progression Test";
+  return String(category || "Resource").replaceAll("_", " ");
+}
+
+function formatDocumentType(type) {
+  if (type === "question_paper") return "Question Paper";
+  if (type === "mark_scheme") return "Mark Scheme";
+  return String(type || "PDF").replaceAll("_", " ");
+}
+
+function renderExamResources() {
+  const container = document.getElementById("resourceList");
+  if (!container) return;
+  container.replaceChildren();
+
+  const stageValue = document.getElementById("stageFilter").value;
+  const categoryValue = document.getElementById("categoryFilter").value;
+
+  const filtered = examResources.filter(resource => {
+    const stageMatches = stageValue === "all" || String(resource.stage) === stageValue;
+    const categoryMatches = categoryValue === "all" || resource.category === categoryValue;
+    return stageMatches && categoryMatches;
+  });
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = examResources.length
+      ? "No resources match these filters. Try another stage or resource type."
+      : "Your exam resources will appear here once they are added.";
+    container.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(resource => {
+    const row = document.createElement("div");
+    row.className = "resource-row";
+
+    const info = document.createElement("div");
+    info.className = "resource-info";
+
+    const title = document.createElement("strong");
+    title.textContent = resource.title || `Stage ${resource.stage} ${resource.exam_year} Paper ${resource.paper_number}`;
+    info.appendChild(title);
+
+    const details = document.createElement("p");
+    details.className = "muted";
+    const sessionText = resource.session ? ` · ${resource.session}` : "";
+    details.textContent = `Stage ${resource.stage} · ${formatCategory(resource.category)} · ${resource.exam_year}${sessionText} · Paper ${resource.paper_number} · ${formatDocumentType(resource.document_type)}`;
+    info.appendChild(details);
+
+    const tag = document.createElement("span");
+    tag.className = "resource-tag";
+    tag.textContent = formatDocumentType(resource.document_type);
+    info.appendChild(tag);
+
+    const actions = document.createElement("div");
+    actions.className = "resource-actions";
+
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.textContent = "Open PDF";
+    openButton.addEventListener("click", () => openExamPdf(resource, openButton));
+    actions.appendChild(openButton);
+
+    const completed = isCompleted("past_paper", resource.id);
+    const completeButton = document.createElement("button");
+    completeButton.type = "button";
+    completeButton.className = "secondary";
+    completeButton.textContent = completed ? "Completed ✓" : "Mark completed";
+    completeButton.disabled = completed;
+    completeButton.addEventListener("click", () => markExamCompleted(resource, completeButton));
+    actions.appendChild(completeButton);
+
+    row.append(info, actions);
+    container.appendChild(row);
+  });
+}
+
+// ============================================
+// 8. OPEN PRIVATE PDF USING A SIGNED URL
+// ============================================
+
+async function openExamPdf(resource, button) {
+  // Open a blank tab immediately so the browser does not block it as a popup.
+  const newTab = window.open("about:blank", "_blank");
+  if (newTab) newTab.opener = null;
+
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Opening...";
+
+  try {
+    const { data, error } = await supabaseClient.storage
+      .from(RESOURCE_BUCKET)
+      .createSignedUrl(resource.storage_path, 3600);
+
+    if (error) throw error;
+    if (!data || !data.signedUrl) throw new Error("Supabase did not return a PDF link.");
+
+    if (newTab) {
+      newTab.location.href = data.signedUrl;
+    } else {
+      window.location.href = data.signedUrl;
+    }
+  } catch (error) {
+    if (newTab) newTab.close();
+    alert("Could not open this PDF: " + (error.message || "Unknown error") +
+      "\n\nCheck that the Storage bucket name and file path match Supabase exactly.");
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
+// ============================================
+// 9. MARK EXAM RESOURCE AS COMPLETED
+// ============================================
+
+async function markExamCompleted(resource, button) {
+  if (!currentUser) return;
+
+  button.disabled = true;
+  const { error } = await supabaseClient
+    .from("activity_progress")
+    .upsert({
+      user_id: currentUser.id,
+      resource_type: "past_paper",
+      resource_id: String(resource.id),
+      completed: true,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,resource_type,resource_id" });
+
+  if (error) {
+    alert("Could not save progress: " + error.message);
+    button.disabled = false;
+    return;
+  }
+
+  await loadProgress();
+}
+
+// ============================================
+// 10. VIDEO LESSONS AND PROGRESS SUMMARY
+// ============================================
+
+function renderLessons() {
+  const container = document.getElementById("lessonsList");
+  container.replaceChildren();
+
+  lessons.forEach(lesson => {
+    const row = document.createElement("div");
+    row.className = "resource-row";
+
+    const info = document.createElement("div");
+    info.className = "resource-info";
+    const title = document.createElement("strong");
+    title.textContent = lesson.title;
+    info.appendChild(title);
+
+    const note = document.createElement("p");
+    note.className = "muted";
+    if (lesson.url) {
+      const link = document.createElement("a");
+      link.href = lesson.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Watch lesson";
+      note.appendChild(link);
+    } else {
+      note.textContent = "Video link not added yet";
+    }
+    info.appendChild(note);
+
+    const done = isCompleted("lesson", lesson.id);
+    const button = document.createElement("button");
+    button.textContent = done ? "Completed ✓" : "Mark completed";
+    button.disabled = done;
+    button.addEventListener("click", () => saveLessonProgress(lesson.id, button));
+
+    row.append(info, button);
+    container.appendChild(row);
+  });
+}
+
+async function saveLessonProgress(lessonId, button) {
+  if (!currentUser) return;
+  button.disabled = true;
+
+  const { error } = await supabaseClient
+    .from("activity_progress")
+    .upsert({
+      user_id: currentUser.id,
+      resource_type: "lesson",
+      resource_id: lessonId,
+      completed: true,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,resource_type,resource_id" });
+
+  if (error) {
+    alert("Could not save progress: " + error.message);
+    button.disabled = false;
+    return;
+  }
+  await loadProgress();
+}
+
+function renderProgressSummary() {
+  const completedExamResources = examResources.filter(resource =>
+    isCompleted("past_paper", resource.id)
+  ).length;
+  const completedLessons = lessons.filter(lesson => isCompleted("lesson", lesson.id)).length;
+  const total = examResources.length + lessons.length;
+  const completed = completedExamResources + completedLessons;
+  const percent = total ? Math.round((completed / total) * 100) : 0;
+
+  document.getElementById("papersCount").textContent =
+    `${completedExamResources} / ${examResources.length}`;
+  document.getElementById("lessonsCount").textContent =
+    `${completedLessons} / ${lessons.length}`;
+  document.getElementById("overallPercent").textContent = percent + "%";
+  document.getElementById("overallBar").style.width = percent + "%";
+}
+
+// Re-render resource lists when a filter changes.
+document.getElementById("stageFilter").addEventListener("change", renderExamResources);
+document.getElementById("categoryFilter").addEventListener("change", renderExamResources);
+
+// ============================================
+// 11. SIGN OUT
+// ============================================
+
+async function logout() {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) {
+    alert(error.message);
+    return;
+  }
+  currentUser = null;
+  progressRecords = [];
+  examResources = [];
+  showHome();
+}
+
+// ============================================
+// 12. CHECK EXISTING SESSION
+// ============================================
+
+async function startApp() {
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) {
+    console.error("Session check error:", error);
+    showHome();
+    return;
+  }
+
+  if (data.session) {
+    await loadDashboard(data.session.user);
+  } else {
+    showHome();
+  }
+}
+
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT") {
+    currentUser = null;
+    progressRecords = [];
+    examResources = [];
+    showHome();
+  }
+});
+
+startApp();
+</script>
+</body>
+</html>
